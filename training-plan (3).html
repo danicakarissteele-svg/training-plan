@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="10K Plan">
+<title>10K Training Plan</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap');
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { background: linear-gradient(160deg,#0f172a,#1e293b,#0f172a); min-height: 100vh; font-family: 'DM Sans', sans-serif; color: #f8fafc; padding-bottom: 60px; }
+
+  #header { position: sticky; top: 0; z-index: 20; background: linear-gradient(135deg,#1e3a5f,#0f2744); border-bottom: 1px solid rgba(255,255,255,0.08); padding: 18px 16px 14px; }
+  #header-inner { max-width: 500px; margin: 0 auto; }
+  #header-top { display: flex; justify-content: space-between; align-items: center; }
+  #header-left .label { font-size: 10px; letter-spacing: 0.14em; color: #64748b; text-transform: uppercase; font-weight: 600; }
+  #header-left .title { font-size: 20px; font-weight: 700; margin-top: 2px; }
+  #header-left .subtitle { font-size: 12px; color: #94a3b8; margin-top: 2px; }
+  #header-right { text-align: right; }
+  #total-pct { font-size: 30px; font-weight: 700; color: #38bdf8; font-family: 'DM Mono', monospace; line-height: 1; }
+  #total-count { font-size: 11px; color: #475569; margin-top: 2px; }
+  #overall-bar-wrap { margin-top: 10px; height: 5px; border-radius: 4px; background: rgba(255,255,255,0.08); overflow: hidden; }
+  #overall-bar { height: 100%; border-radius: 4px; background: linear-gradient(90deg,#38bdf8,#818cf8); width: 0%; transition: width 0.5s ease; }
+
+  #week-tabs { max-width: 500px; margin: 12px auto 0; padding: 0 16px; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+  #week-tabs::-webkit-scrollbar { display: none; }
+  .week-tab { flex: 0 0 auto; padding: 7px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.04); color: #64748b; font-size: 12px; font-weight: 400; cursor: pointer; transition: all 0.2s; font-family: inherit; }
+  .week-tab .tab-label { }
+  .week-tab .tab-count { font-size: 10px; margin-top: 1px; font-family: 'DM Mono', monospace; color: #334155; }
+  .week-tab.active { border-color: rgba(56,189,248,0.6); background: rgba(56,189,248,0.12); color: #38bdf8; }
+  .week-tab.active .tab-count { color: #7dd3fc; }
+
+  #week-summary { max-width: 500px; margin: 10px auto 0; padding: 0 16px; }
+  #week-summary-box { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; }
+  #week-summary-box .wk-name { font-size: 15px; font-weight: 600; }
+  #week-summary-box .wk-dates { font-size: 11px; color: #64748b; margin-top: 2px; }
+  #week-pct { font-size: 18px; font-weight: 700; font-family: 'DM Mono', monospace; color: #f8fafc; }
+  #week-count { font-size: 11px; color: #475569; }
+  #week-bar-wrap { margin-top: 6px; height: 3px; border-radius: 3px; background: rgba(255,255,255,0.06); overflow: hidden; }
+  #week-bar { height: 100%; border-radius: 3px; background: linear-gradient(90deg,#f59e0b,#fb923c); width: 0%; transition: width 0.4s; }
+
+  #days { max-width: 500px; margin: 10px auto 0; padding: 0 16px; display: flex; flex-direction: column; gap: 10px; }
+  .day-card { border-radius: 14px; overflow: hidden; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.03); transition: all 0.3s; }
+  .day-card.complete { border-color: rgba(74,222,128,0.3); background: rgba(74,222,128,0.05); }
+  .day-header { padding: 10px 14px 8px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.05); }
+  .day-name { font-size: 13px; font-weight: 600; color: #e2e8f0; }
+  .day-card.complete .day-name { color: #4ade80; }
+  .day-progress { font-size: 10px; font-family: 'DM Mono', monospace; padding: 2px 7px; border-radius: 20px; background: rgba(255,255,255,0.06); color: #64748b; }
+  .day-card.complete .day-progress { background: rgba(74,222,128,0.12); color: #4ade80; }
+  .sessions { padding: 7px 10px 9px; display: flex; flex-direction: column; gap: 5px; }
+  .session-btn { display: flex; align-items: center; gap: 9px; padding: 8px 11px; border-radius: 9px; border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.04); cursor: pointer; text-align: left; width: 100%; font-family: inherit; transition: all 0.15s; }
+  .session-btn.done { border-color: rgba(74,222,128,0.35); background: rgba(74,222,128,0.07); }
+  .check-box { width: 20px; height: 20px; border-radius: 6px; flex-shrink: 0; background: rgba(255,255,255,0.07); border: 1.5px solid rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
+  .session-btn.done .check-box { background: #4ade80; border-color: #4ade80; }
+  .check-tick { font-size: 12px; font-weight: 700; color: #0f172a; line-height: 1; display: none; }
+  .session-btn.done .check-tick { display: block; }
+  .session-label { flex: 1; font-size: 13px; font-weight: 500; color: #e2e8f0; transition: all 0.2s; }
+  .session-btn.done .session-label { color: #64748b; text-decoration: line-through; }
+  .session-dur { font-size: 10px; padding: 2px 7px; border-radius: 16px; font-family: 'DM Mono', monospace; border: 1px solid rgba(255,255,255,0.12); color: #94a3b8; flex-shrink: 0; }
+
+  /* Session type colours */
+  .type-bootcamp { border-color: rgba(125,211,252,0.3) !important; background: rgba(224,242,254,0.08) !important; }
+  .type-bootcamp .session-dur { border-color: rgba(125,211,252,0.3); color: #38bdf8; }
+  .type-bike { border-color: rgba(147,197,253,0.3) !important; background: rgba(219,234,254,0.07) !important; }
+  .type-bike .session-dur { border-color: rgba(147,197,253,0.3); color: #93c5fd; }
+  .type-strength { border-color: rgba(253,224,71,0.3) !important; background: rgba(254,249,195,0.07) !important; }
+  .type-strength .session-dur { border-color: rgba(253,224,71,0.3); color: #fde047; }
+  .type-hit { border-color: rgba(253,186,116,0.3) !important; background: rgba(255,237,213,0.07) !important; }
+  .type-hit .session-dur { border-color: rgba(253,186,116,0.3); color: #fdba74; }
+  .type-run { border-color: rgba(252,165,165,0.3) !important; background: rgba(254,226,226,0.07) !important; }
+  .type-run .session-dur { border-color: rgba(252,165,165,0.3); color: #fca5a5; }
+  .type-recovery { border-color: rgba(134,239,172,0.3) !important; background: rgba(240,253,244,0.06) !important; }
+  .type-recovery .session-dur { border-color: rgba(134,239,172,0.3); color: #86efac; }
+  .type-race { border-color: rgba(252,211,77,0.4) !important; background: rgba(254,243,199,0.1) !important; }
+  .type-rest { border-color: rgba(203,213,225,0.2) !important; background: rgba(241,245,249,0.05) !important; }
+
+  #legend { max-width: 500px; margin: 14px auto 0; padding: 0 16px; }
+  #legend-box { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); border-radius: 12px; padding: 10px 14px; }
+  #legend-box .leg-title { font-size: 10px; color: #475569; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 7px; }
+  #legend-pills { display: flex; flex-wrap: wrap; gap: 5px; }
+  .leg-pill { font-size: 11px; padding: 3px 9px; border-radius: 20px; font-weight: 500; }
+</style>
+</head>
+<body>
+
+<div id="header">
+  <div id="header-inner">
+    <div id="header-top">
+      <div id="header-left">
+        <div class="label">10K Training Plan</div>
+        <div class="title">Mar 9 → Apr 19, 2026</div>
+        <div class="subtitle" id="days-left">🏁 Loading...</div>
+      </div>
+      <div id="header-right">
+        <div id="total-pct">0%</div>
+        <div id="total-count">0/0 done</div>
+      </div>
+    </div>
+    <div id="overall-bar-wrap"><div id="overall-bar"></div></div>
+  </div>
+</div>
+
+<div id="week-tabs"></div>
+
+<div id="week-summary">
+  <div id="week-summary-box">
+    <div>
+      <div class="wk-name" id="wk-name">Week 1</div>
+      <div class="wk-dates" id="wk-dates"></div>
+    </div>
+    <div style="text-align:right">
+      <div id="week-pct">0%</div>
+      <div id="week-count"></div>
+    </div>
+  </div>
+  <div id="week-bar-wrap"><div id="week-bar"></div></div>
+</div>
+
+<div id="days"></div>
+
+<div id="legend">
+  <div id="legend-box">
+    <div class="leg-title">Legend</div>
+    <div id="legend-pills"></div>
+  </div>
+</div>
+
+<script>
+const WEEKS = [
+  { label:"Week 1", subtitle:"Establish the Rhythm", dates:"Mar 9–15", days:[
+    { day:"Mon 9", sessions:[{t:"bootcamp",l:"🚴🏋️ Peloton Bootcamp",d:"45 min"},{t:"recovery",l:"🌿 Yin Yoga",d:"20 min"}]},
+    { day:"Tue 10", sessions:[{t:"run",l:"🏃 Easy Run 5km",d:"30 min"},{t:"hit",l:"💪 30 Minute HIT",d:"30 min"},{t:"recovery",l:"🧘 Reformer stretch",d:"20 min"}]},
+    { day:"Wed 11", sessions:[{t:"bootcamp",l:"🚴🏋️ Peloton Bootcamp",d:"45 min"},{t:"recovery",l:"🌿 Yin Yoga",d:"20 min"}]},
+    { day:"Thu 12", sessions:[{t:"run",l:"🏃 Easy Run 4km",d:"25 min"},{t:"hit",l:"💪 30 Minute HIT",d:"30 min"},{t:"strength",l:"🏋️ Peloton Lower Body",d:"20 min"},{t:"recovery",l:"🧘 Reformer mobility",d:"20 min"}]},
+    { day:"Fri 13", sessions:[{t:"bootcamp",l:"🚴🏋️ Peloton Bootcamp",d:"45 min"},{t:"strength",l:"🏋️ Peloton Upper Body",d:"20 min"},{t:"recovery",l:"🌿 Restorative Yoga",d:"20 min"}]},
+    { day:"Sat 14", sessions:[{t:"run",l:"🏃 Tempo Run 4km",d:"25 min"},{t:"hit",l:"💪 30 Minute HIT",d:"30 min"},{t:"recovery",l:"🧘 Full-body reformer",d:"30 min"}]},
+    { day:"Sun 15", sessions:[{t:"bike",l:"🚴 Easy ride",d:"30 min"},{t:"recovery",l:"🌿 Yin Yoga / stretching",d:"30 min"}]},
+  ]},
+  { label:"Week 2", subtitle:"Build Aerobic Base", dates:"Mar 16–22", days:[
+    { day:"Mon 16", sessions:[{t:"bootcamp",l:"🚴🏋️ Peloton Bootcamp",d:"45 min"},{t:"recovery",l:"🧘 Reformer stretch",d:"20 min"}]},
+    { day:"Tue 17", sessions:[{t:"run",l:"🏃 Easy Run 5.5km",d:"30 min"},{t:"hit",l:"💪 30 Minute HIT",d:"30 min"},{t:"recovery",l:"🌿 Yin Yoga",d:"20 min"}]},
+    { day:"Wed 18", sessions:[{t:"bootcamp",l:"🚴🏋️ Peloton Bootcamp",d:"45 min"},{t:"recovery",l:"🧘 Reformer hip mobility",d:"20 min"}]},
+    { day:"Thu 19", sessions:[{t:"run",l:"🏃 Easy Run 4km",d:"25 min"},{t:"hit",l:"💪 30 Minute HIT",d:"30 min"},{t:"strength",l:"🏋️ Peloton Lower Body",d:"20 min"},{t:"recovery",l:"🌿 Yin Yoga",d:"25 min"}]},
+    { day:"Fri 20", sessions:[{t:"bootcamp",l:"🚴🏋️ Peloton Bootcamp",d:"45 min"},{t:"strength",l:"🏋️ Peloton Upper Body",d:"20 min"},{t:"recovery",l:"🧘 Reformer full-body",d:"20 min"}]},
+    { day:"Sat 21", sessions:[{t:"run",l:"🏃 Tempo Run 5.5km",d:"35 min"},{t:"hit",l:"💪 30 Minute HIT",d:"30 min"},{t:"recovery",l:"🌿 Restorative Yoga",d:"30 min"}]},
+    { day:"Sun 22", sessions:[{t:"bike",l:"🚴 Sunday Scenic ride",d:"30 min"},{t:"recovery",l:"🧘 Reformer gentle stretch",d:"30 min"}]},
+  ]},
+  { label:"Week 3", subtitle:"Peak Training Load", dates:"Mar 23–29", days:[
+    { day:"Mon 23", sessions:[{t:"bootcamp",l:"🚴🏋️ Peloton Bootcamp",d:"45 min"},{t:"recovery",l:"🌿 Yin Yoga",d:"20 min"}]},
+    { day:"Tue 24", sessions:[{t:"run",l:"🏃 Easy Run 6km",d:"35 min"},{t:"hit",l:"💪 30 Minute HIT",d:"30 min"},{t:"recovery",l:"🧘 Reformer legs/hips",d:"25 min"}]},
+    { day:"Wed 25", sessions:[{t:"bootcamp",l:"🚴🏋️ Peloton Bootcamp",d:"45 min"},{t:"recovery",l:"🌿 Yin Yoga",d:"20 min"}]},
+    { day:"Thu 26", sessions:[{t:"run",l:"🏃 Easy Run 5km",d:"30 min"},{t:"hit",l:"💪 30 Minute HIT",d:"30 min"},{t:"strength",l:"🏋️ Peloton Lower Body",d:"20 min"},{t:"recovery",l:"🧘 Reformer mobility",d:"25 min"}]},
+    { day:"Fri 27", sessions:[{t:"bootcamp",l:"🚴🏋️ Peloton Bootcamp",d:"45 min"},{t:"strength",l:"🏋️ Peloton Upper Body",d:"20 min"},{t:"recovery",l:"🌿 Restorative Yoga",d:"25 min"}]},
+    { day:"Sat 28", sessions:[{t:"run",l:"🏃 Long Run 7km",d:"45 min"},{t:"hit",l:"💪 30 Minute HIT",d:"30 min"},{t:"recovery",l:"🧘 Full-body reformer",d:"30 min"}]},
+    { day:"Sun 29", sessions:[{t:"bike",l:"🚴 Gentle ride",d:"30 min"},{t:"recovery",l:"🌿 Yin Yoga",d:"30 min"}]},
+  ]},
+  { label:"Week 4", subtitle:"Consolidate & Strengthen", dates:"Mar 30–Apr 5", days:[
+    { day:"Mon 30", sessions:[{t:"bootcamp",l:"🚴🏋️ Peloton Bootcamp",d:"45 min"},{t:"recovery",l:"🧘 Reformer stretch",d:"20 min"}]},
+    { day:"Tue 31", sessions:[{t:"run",l:"🏃 Easy Run 6km",d:"35 min"},{t:"hit",l:"💪 30 Minute HIT",d:"30 min"},{t:"recovery",l:"🌿 Yin Yoga",d:"20 min"}]},
+    { day:"Wed 1 Apr", sessions:[{t:"bootcamp",l:"🚴🏋️ Peloton Bootcamp",d:"45 min"},{t:"recovery",l:"🧘 Hip flexor focus",d:"20 min"}]},
+    { day:"Thu 2", sessions:[{t:"run",l:"🏃 Easy Run 5km",d:"30 min"},{t:"hit",l:"💪 30 Minute HIT",d:"30 min"},{t:"strength",l:"🏋️ Peloton Lower Body",d:"20 min"},{t:"recovery",l:"🌿 Yin Yoga",d:"25 min"}]},
+    { day:"Fri 3", sessions:[{t:"bootcamp",l:"🚴🏋️ Peloton Bootcamp",d:"45 min"},{t:"strength",l:"🏋️ Peloton Upper Body",d:"20 min"},{t:"recovery",l:"🧘 Reformer full-body",d:"20 min"}]},
+    { day:"Sat 4", sessions:[{t:"run",l:"🏃 Tempo Run 6.5km",d:"40 min"},{t:"hit",l:"💪 30 Minute HIT",d:"30 min"},{t:"recovery",l:"🌿 Restorative Yoga",d:"30 min"}]},
+    { day:"Sun 5", sessions:[{t:"bike",l:"🚴 Easy ride",d:"30 min"},{t:"recovery",l:"🧘 Gentle stretch",d:"30 min"}]},
+  ]},
+  { label:"Week 5", subtitle:"Taper Begins", dates:"Apr 6–12", days:[
+    { day:"Mon 6", sessions:[{t:"bootcamp",l:"🚴🏋️ Peloton Bootcamp",d:"45 min"},{t:"recovery",l:"🌿 Yin Yoga",d:"20 min"}]},
+    { day:"Tue 7", sessions:[{t:"run",l:"🏃 Easy Run 5km",d:"30 min"},{t:"hit",l:"💪 30 Minute HIT",d:"30 min"},{t:"recovery",l:"🧘 Reformer stretch",d:"20 min"}]},
+    { day:"Wed 8", sessions:[{t:"bootcamp",l:"🚴🏋️ Peloton Bootcamp (lighter)",d:"30 min"},{t:"recovery",l:"🌿 Yin Yoga",d:"20 min"}]},
+    { day:"Thu 9", sessions:[{t:"run",l:"🏃 Easy Run 4km",d:"25 min"},{t:"hit",l:"💪 30 Minute HIT (lighter)",d:"30 min"},{t:"strength",l:"🏋️ Peloton Full Body",d:"20 min"},{t:"recovery",l:"🧘 Mobility focus",d:"25 min"}]},
+    { day:"Fri 10", sessions:[{t:"bike",l:"🚴 Peloton Easy ride",d:"30 min"},{t:"recovery",l:"🌿 Restorative Yoga",d:"25 min"}]},
+    { day:"Sat 11", sessions:[{t:"run",l:"🏃 Easy 4km shakeout",d:"25 min"},{t:"hit",l:"💪 30 Minute HIT (lighter)",d:"30 min"},{t:"recovery",l:"🧘 Gentle full-body",d:"25 min"}]},
+    { day:"Sun 12", sessions:[{t:"bike",l:"🚴 Very easy spin",d:"20 min"},{t:"recovery",l:"🌿 Yin Yoga",d:"30 min"}]},
+  ]},
+  { label:"Week 6", subtitle:"Race Week 🏁", dates:"Apr 13–19", days:[
+    { day:"Mon 13", sessions:[{t:"bike",l:"🚴 Gentle spin",d:"20 min"},{t:"hit",l:"💪 Light 30HIT",d:"30 min"},{t:"recovery",l:"🌿 Yin Yoga",d:"20 min"}]},
+    { day:"Tue 14", sessions:[{t:"run",l:"🏃 3km easy strides",d:"20 min"},{t:"recovery",l:"🧘 Legs & hips",d:"20 min"}]},
+    { day:"Wed 15", sessions:[{t:"bike",l:"🚴 Peloton easy",d:"20 min"},{t:"recovery",l:"🌿 Yin Yoga",d:"20 min"}]},
+    { day:"Thu 16", sessions:[{t:"run",l:"🏃 2km easy + strides",d:"15 min"},{t:"bike",l:"🚴 Easy spin",d:"15 min"},{t:"recovery",l:"🧘 Gentle mobility",d:"15 min"}]},
+    { day:"Fri 17", sessions:[{t:"bike",l:"🚴 Easy spin",d:"15 min"},{t:"recovery",l:"🌿 Restorative Yoga",d:"20 min"}]},
+    { day:"Sat 18", sessions:[{t:"rest",l:"🛏️ REST — prep & sleep",d:""},{t:"recovery",l:"🧘 10 min gentle legs",d:"10 min"}]},
+    { day:"Sun 19 🏅", sessions:[{t:"race",l:"🏅 RACE DAY — 10K!",d:""},{t:"recovery",l:"🌿 Post-race Yin Yoga",d:"30 min"}]},
+  ]},
+];
+
+const LEGEND = [
+  {label:"🚴🏋️ Bootcamp", t:"bootcamp", bg:"rgba(224,242,254,0.15)", border:"rgba(125,211,252,0.5)", color:"#38bdf8"},
+  {label:"🚴 Bike",        t:"bike",     bg:"rgba(219,234,254,0.12)", border:"rgba(147,197,253,0.5)", color:"#93c5fd"},
+  {label:"🏋️ Strength",   t:"strength", bg:"rgba(254,249,195,0.12)", border:"rgba(253,224,71,0.5)",  color:"#fde047"},
+  {label:"💪 30HIT",       t:"hit",      bg:"rgba(255,237,213,0.12)", border:"rgba(253,186,116,0.5)", color:"#fdba74"},
+  {label:"🏃 Run",         t:"run",      bg:"rgba(254,226,226,0.12)", border:"rgba(252,165,165,0.5)", color:"#fca5a5"},
+  {label:"🧘 Recovery",    t:"recovery", bg:"rgba(240,253,244,0.10)", border:"rgba(134,239,172,0.5)", color:"#86efac"},
+  {label:"🏅 Race",        t:"race",     bg:"rgba(254,243,199,0.15)", border:"rgba(252,211,77,0.5)",  color:"#fcd34d"},
+];
+
+// --- State ---
+let checked = {};
+let activeWeek = 0;
+
+function skey(w,d,s){ return `w${w}_d${d}_s${s}`; }
+
+function save(){ try{ localStorage.setItem('10kplan', JSON.stringify(checked)); }catch(e){} }
+function load(){ try{ const v=localStorage.getItem('10kplan'); if(v) checked=JSON.parse(v); }catch(e){} }
+
+function totalProg(){
+  let t=0,d=0;
+  WEEKS.forEach((_,wi)=>{ const p=weekProg(wi); t+=p.t; d+=p.d; });
+  return {t,d,pct:t?Math.round(d/t*100):0};
+}
+function weekProg(wi){
+  let t=0,d=0;
+  WEEKS[wi].days.forEach((day,di)=>day.sessions.forEach((_,si)=>{ t++; if(checked[skey(wi,di,si)]) d++; }));
+  return {t,d,pct:t?Math.round(d/t*100):0};
+}
+
+function updateHeader(){
+  const tot=totalProg();
+  document.getElementById('total-pct').textContent=tot.pct+'%';
+  document.getElementById('total-count').textContent=tot.d+'/'+tot.t+' done';
+  document.getElementById('overall-bar').style.width=tot.pct+'%';
+  const days=Math.max(0,Math.ceil((new Date('2026-04-19')-new Date())/86400000));
+  document.getElementById('days-left').textContent='🏁 '+days+' days to race day';
+}
+
+function updateWeekSummary(){
+  const w=WEEKS[activeWeek];
+  const p=weekProg(activeWeek);
+  document.getElementById('wk-name').textContent=w.label+': '+w.subtitle;
+  document.getElementById('wk-dates').textContent=w.dates;
+  document.getElementById('week-pct').textContent=p.pct===100?'✓ Done!':p.pct+'%';
+  document.getElementById('week-pct').style.color=p.pct===100?'#4ade80':'#f8fafc';
+  document.getElementById('week-count').textContent=p.d+'/'+p.t+' sessions';
+  document.getElementById('week-bar').style.width=p.pct+'%';
+  document.getElementById('week-bar').style.background=p.pct===100?'linear-gradient(90deg,#4ade80,#22c55e)':'linear-gradient(90deg,#f59e0b,#fb923c)';
+}
+
+function updateTabs(){
+  document.querySelectorAll('.week-tab').forEach((tab,i)=>{
+    tab.classList.toggle('active', i===activeWeek);
+    const p=weekProg(i);
+    tab.querySelector('.tab-count').textContent=p.d+'/'+p.t;
+  });
+}
+
+function renderDays(){
+  const container=document.getElementById('days');
+  container.innerHTML='';
+  const w=WEEKS[activeWeek];
+  w.days.forEach((day,di)=>{
+    const tot=day.sessions.length;
+    const done=day.sessions.filter((_,si)=>checked[skey(activeWeek,di,si)]).length;
+    const full=done===tot;
+    const card=document.createElement('div');
+    card.className='day-card'+(full?' complete':'');
+    card.innerHTML=`
+      <div class="day-header">
+        <div class="day-name">${full?'✓ ':''}${day.day}</div>
+        <div class="day-progress">${done}/${tot}</div>
+      </div>
+      <div class="sessions">
+        ${day.sessions.map((sess,si)=>{
+          const k=skey(activeWeek,di,si);
+          const ticked=!!checked[k];
+          return `<button class="session-btn type-${sess.t}${ticked?' done':''}" data-key="${k}">
+            <div class="check-box"><span class="check-tick">✓</span></div>
+            <div class="session-label">${sess.l}</div>
+            ${sess.d?`<div class="session-dur">${sess.d}</div>`:''}
+          </button>`;
+        }).join('')}
+      </div>`;
+    container.appendChild(card);
+  });
+
+  container.querySelectorAll('.session-btn').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      const k=btn.dataset.key;
+      checked[k]=!checked[k];
+      save();
+      renderDays();
+      updateHeader();
+      updateWeekSummary();
+      updateTabs();
+    });
+  });
+}
+
+function renderTabs(){
+  const container=document.getElementById('week-tabs');
+  container.innerHTML='';
+  WEEKS.forEach((w,i)=>{
+    const p=weekProg(i);
+    const btn=document.createElement('button');
+    btn.className='week-tab'+(i===activeWeek?' active':'');
+    btn.innerHTML=`<div class="tab-label">${w.label}</div><div class="tab-count">${p.d}/${p.t}</div>`;
+    btn.addEventListener('click',()=>{ activeWeek=i; renderTabs(); renderDays(); updateWeekSummary(); });
+    container.appendChild(btn);
+  });
+}
+
+function renderLegend(){
+  const container=document.getElementById('legend-pills');
+  LEGEND.forEach(item=>{
+    const el=document.createElement('div');
+    el.className='leg-pill';
+    el.style.background=item.bg;
+    el.style.border='1px solid '+item.border;
+    el.style.color=item.color;
+    el.textContent=item.label;
+    container.appendChild(el);
+  });
+}
+
+function init(){
+  load();
+  // Auto-set current week
+  const now=new Date();
+  const starts=['2026-03-09','2026-03-16','2026-03-23','2026-03-30','2026-04-06','2026-04-13'].map(d=>new Date(d));
+  for(let i=starts.length-1;i>=0;i--){ if(now>=starts[i]){ activeWeek=i; break; } }
+  renderTabs();
+  renderDays();
+  renderLegend();
+  updateHeader();
+  updateWeekSummary();
+}
+
+init();
+</script>
+</body>
+</html>
